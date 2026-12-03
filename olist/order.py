@@ -64,11 +64,6 @@ class Order:
         ]
 
     def get_review_score(self):
-        """
-        Returns a DataFrame with:
-        order_id, dim_is_five_star,
-        dim_is_one_star, review_score
-        """
         reviews = self.data["order_reviews"].copy()
 
         reviews["dim_is_five_star"] = (
@@ -79,14 +74,17 @@ class Order:
             reviews["review_score"] == 1
         ).astype(int)
 
-        return reviews[
-            [
-                "order_id",
-                "dim_is_five_star",
-                "dim_is_one_star",
-                "review_score"
-            ]
-        ]
+        reviews["cost_of_review"] = reviews["review_score"].map(
+            {1: 100, 2: 50, 3: 40, 4: 0, 5: 0}
+        )
+
+        return reviews[[
+            "order_id",
+            "dim_is_five_star",
+            "dim_is_one_star",
+            "review_score",
+            "cost_of_review"
+        ]]
 
     def get_number_items(self):
         """

@@ -178,4 +178,43 @@ class Seller:
             training_set = training_set.merge(self.get_review_score(),
                                               on='seller_id')
 
+
+        from olist.order import Order
+        from olist.data import Olist
+
+        data = Olist().get_data()
+
+        reviews = Order().get_review_score()
+
+        seller_orders = data["order_items"][
+            ["seller_id", "order_id"]
+        ].drop_duplicates()
+
+        costs = seller_orders.merge(
+            reviews[["order_id", "cost_of_review"]],
+            on="order_id"
+        )
+
+        costs = costs.groupby("seller_id", as_index=False).agg(
+            cost_of_reviews=("cost_of_review", "sum")
+        )
+
+        training_set = training_set.merge(
+            costs, on="seller_id", how="left"
+        )
+
+        training_set["cost_of_reviews"] = (
+            training_set["cost_of_reviews"].fillna(0)
+        )
+
+        training_set["revenues"] = (
+            training_set["sales"] * 0.10
+            + training_set["months_on_olist"] * 80
+        )
+
+        training_set["profits"] = (
+            training_set["revenues"]
+            - training_set["cost_of_reviews"]
+        )
+
         return training_set
