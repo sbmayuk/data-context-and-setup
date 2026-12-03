@@ -137,12 +137,21 @@ class Seller:
             .rename(columns={'price': 'sales'})
 
     def get_review_score(self):
-        """
-        Returns a DataFrame with:
-        'seller_id', 'share_of_five_stars', 'share_of_one_stars', 'review_score'
-        """
+        data = Olist().get_data()
 
-        pass  # YOUR CODE HERE
+        items = data['order_items'][['seller_id', 'order_id']]
+        reviews = data['order_reviews'][['order_id', 'review_score']]
+
+        df = items.drop_duplicates().merge(reviews, on='order_id')
+
+        df['five_star'] = (df['review_score'] == 5).astype(int)
+        df['one_star'] = (df['review_score'] == 1).astype(int)
+
+        return df.groupby('seller_id').agg(
+            share_of_five_stars=('five_star', 'mean'),
+            share_of_one_stars=('one_star', 'mean'),
+            review_score=('review_score', 'mean')
+        ).reset_index()
 
     def get_training_data(self):
         """
